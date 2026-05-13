@@ -42,20 +42,30 @@ def estimate_calories(image: Image.Image) -> str:
     if not api_key:
         return "錯誤：未設定 GOOGLE_API_KEY，請在環境變數或 .env 檔案中設定。"
 
-    client = genai.Client(api_key=api_key)
+    try:
+        client = genai.Client(api_key=api_key)
 
-    buf = io.BytesIO()
-    image.save(buf, format="JPEG")
-    image_bytes = buf.getvalue()
+        buf = io.BytesIO()
+        image.save(buf, format="JPEG")
+        image_bytes = buf.getvalue()
 
-    response = client.models.generate_content(
-        model="gemini-2.0-flash",
-        contents=[
-            types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"),
-            PROMPT,
-        ],
-    )
-    return response.text
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=[
+                types.Content(
+                    role="user",
+                    parts=[
+                        types.Part.from_bytes(
+                            data=image_bytes, mime_type="image/jpeg"
+                        ),
+                        types.Part.from_text(text=PROMPT),
+                    ],
+                )
+            ],
+        )
+        return response.text
+    except Exception as e:
+        return f"發生錯誤：{type(e).__name__}: {e}"
 
 
 with gr.Blocks(title="食物熱量估算器") as demo:
